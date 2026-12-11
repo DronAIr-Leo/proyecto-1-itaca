@@ -1,0 +1,62 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: bigdata-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - bigdata-net
+
+  mongo-express:
+    image: mongo-express:1
+    container_name: bigdata-mongo-express
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_URL: "mongodb://bigdata-mongo:27017/"
+      ME_CONFIG_BASICAUTH: "false"
+    depends_on:
+      - mongo
+    networks:
+      - bigdata-net
+
+  minio:
+    image: pgsty/minio:latest
+    container_name: bigdata-minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=admin
+      - MINIO_ROOT_PASSWORD=${MINIO_PASSWORD}
+    volumes:
+      - minio-data:/data
+    networks:
+      - bigdata-net
+
+  nifi:
+    image: apache/nifi:2.10.0
+    container_name: bigdata-nifi
+    ports:
+      - "8443:8443"
+    environment:
+      - SINGLE_USER_CREDENTIALS_USERNAME=admin
+      - SINGLE_USER_CREDENTIALS_PASSWORD=${NIFI_PASSWORD}
+    volumes:
+      - nifi-conf:/opt/nifi/nifi-current/conf
+      - nifi-lookup:/opt/nifi/lookup
+    networks:
+      - bigdata-net
+
+volumes:
+  mongo-data:
+  minio-data:
+  nifi-conf:
+  nifi-lookup:
+
+networks:
+  bigdata-net:
+    driver: bridge
